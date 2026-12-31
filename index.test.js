@@ -76,3 +76,15 @@ test("redirects, uncertain submits and oversized replies stay within the plugin"
   reply = () => Response.json('"'.repeat(8 * 1024 * 1024 - 2))
   await assert.rejects(plugin.tool.resources.execute({ connection: "one", resource: "models" }, ctx), /tool message limit/)
 })
+
+test("view returns non-image outputs such as video with their own mime type", async (t) => {
+  const mp4 = Buffer.from("00000018667479706d703432", "hex")
+  t.mock.method(globalThis, "fetch", async (url) => url.includes("/view?")
+    ? new Response(mp4, { headers: { "Content-Type": "video/mp4; charset=binary" } })
+    : Response.json({}))
+  const plugin = await ComfyUIPlugin({}, { connections: { one: { server: "http://first:8188" } } })
+  const result = await plugin.tool.view.execute({ connection: "one", filename: "clip.mp4", subfolder: "video", type: "output" }, ctx)
+  assert.deepEqual(result, { mime_type: "video/mp4", base64: mp4.toString("base64") })
+  t.mock.method(globalThis, "fetch", async () => new Response(mp4, { headers: {} }))
+  await assert.rejects(plugin.tool.view.execute({ connection: "one", filename: "clip.mp4" }, ctx), /did not return a file/)
+})

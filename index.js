@@ -18,7 +18,7 @@ export const ComfyUIPlugin = async (_input, options = {}) => {
   const connections = options.connections ?? {}
   if (!object(connections)) throw new Error("Plugin options.connections must be an object keyed by connection ID")
 
-  const request = async (connection, path, body, ctx, image = false) => {
+  const request = async (connection, path, body, ctx, file = false) => {
     if (typeof connection !== "string" || !Object.hasOwn(connections, connection)) {
       throw new Error("Choose a connection ID from resources(resource=connections); configure connections with magpie plugin options")
     }
@@ -58,9 +58,9 @@ export const ComfyUIPlugin = async (_input, options = {}) => {
       }
       const data = Buffer.concat(chunks)
       if (!response.ok) throw new Error(`ComfyUI HTTP ${response.status}: ${data.toString("utf8", 0, 4096)}`)
-      if (!image) return JSON.parse(data.toString("utf8"))
+      if (!file) return JSON.parse(data.toString("utf8"))
       const mime = (response.headers.get("Content-Type") || "").split(";")[0].trim()
-      if (!mime.startsWith("image/")) throw new Error("ComfyUI /view did not return an image")
+      if (!mime) throw new Error("ComfyUI /view did not return a file")
       return { mime_type: mime, base64: data.toString("base64") }
     } catch (error) {
       if (body !== undefined) throw new Error("Submission was not confirmed; check ComfyUI queue/history before retrying. " + error.message, { cause: error })
@@ -111,10 +111,10 @@ export const ComfyUIPlugin = async (_input, options = {}) => {
       }
       return request(connection, "/prompt", body, ctx)
     }),
-    history: tool("Read /history/{prompt_id} on the connection used to submit. An empty object means no history yet. Completed outputs contain image locations for view.", {
+    history: tool("Read /history/{prompt_id} on the connection used to submit. An empty object means no history yet. Completed outputs contain file locations for view.", {
       prompt_id: { type: "string" },
     }, ["connection", "prompt_id"], async ({ connection, prompt_id }, ctx) => request(connection, "/history/" + segment(prompt_id), undefined, ctx)),
-    view: tool("Retrieve an image using the exact filename, subfolder and type from history. Returns original mime_type and base64 bytes, without resizing or conversion.", {
+    view: tool("Retrieve a file output (image, video, audio, ...) using the exact filename, subfolder and type from history. Returns original mime_type and base64 bytes, without resizing or conversion.", {
       filename: { type: "string" }, subfolder: { type: "string" },
       type: { type: "string", enum: ["output", "temp", "input"], default: "output" },
     }, ["connection", "filename"], async ({ connection, filename, subfolder = "", type = "output" }, ctx) => {
