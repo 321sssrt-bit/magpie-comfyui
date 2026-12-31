@@ -58,8 +58,8 @@ Agents call the tools below through Magpie's shared plugin-tools MCP endpoint. A
 | `resources` | Discover connections, model files and node definitions; read system stats and the queue. |
 | `submit` | Submit a native ComfyUI API workflow and receive a prompt ID. |
 | `history` | Read task status and output files. |
-| `view` | Retrieve an image as its MIME type and original base64 bytes. |
+| `view` | Retrieve an output file (image, video, audio, ...) as its MIME type and original base64 bytes. |
 
 The agent uses resource information to author a workflow, submits it, checks the task and retrieves the image. Every call for a task uses the same `connection`: a name from the configuration. ComfyUI executes the workflow.
 
-If submission is not confirmed, inspect the original server's queue and history before retrying. The plugin currently limits each response to 16 MiB and rejects oversized responses. This is a plugin transport limit, not a ComfyUI image-generation limit.
+If submission is not confirmed, inspect the original server's queue and history before retrying. The plugin currently limits each response to 16 MiB and rejects oversized responses. This is a plugin transport limit, not a ComfyUI generation limit.
